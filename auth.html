@@ -1,0 +1,25 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Account</title>
+<style>
+:root{--bg:#060a12;--card:#0f1826;--line:#243448;--ink:#f3f1ea;--mut:#a9b3bd;--g:#19d38a;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;padding:20px}
+.card{width:100%;max-width:400px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px}
+h1{font-size:1.3rem;margin:0 0 10px}p{color:var(--mut)}a{color:var(--g)}label{display:block;font-size:.85rem;color:var(--mut);margin-top:12px}
+input{width:100%;font:inherit;color:var(--ink);background:#0b121c;border:1px solid var(--line);border-radius:10px;padding:11px;margin-top:5px}
+button{margin-top:16px;width:100%;font:700 1rem system-ui;border:0;border-radius:999px;padding:13px;color:#03140d;background:linear-gradient(135deg,#34eca6,#13b985);cursor:pointer}button:disabled{opacity:.6}
+.err{color:#ff9a9a}.ok{color:var(--g)}
+</style></head><body><div class="card" id="box"></div>
+<script>
+var q=new URLSearchParams(location.search),id=q.get('id'),token=q.get('token'),box=document.getElementById('box');
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function show(h){box.innerHTML=h}
+function post(u,b){return fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Something went wrong');return j})})}
+function emailForm(){show('<h1>Reset your password</h1><p>Enter your account email and we will send you a link.</p><label>Email<input id="e" type="email" autocomplete="email"></label><p id="m" class="err"></p><button id="b">Send reset link</button><p><a href="/">Back to the site</a></p>');
+ document.getElementById('b').onclick=function(){var b=this,m=document.getElementById('m');b.disabled=true;m.textContent='';post('/api/forgot',{email:document.getElementById('e').value}).then(function(){show('<h1>Check your email</h1><p>If an account exists for that address, we sent a reset link. It works for 1 hour.</p><p><a href="/">Back to the site</a></p>')}).catch(function(e){m.textContent=e.message;b.disabled=false})}}
+function pwForm(){show('<h1>Choose a new password</h1><label>New password (8+ characters)<input id="p1" type="password" autocomplete="new-password"></label><label>Repeat password<input id="p2" type="password" autocomplete="new-password"></label><p id="m" class="err"></p><button id="b">Save password</button>');
+ document.getElementById('b').onclick=function(){var b=this,m=document.getElementById('m'),p1=document.getElementById('p1').value;if(p1.length<8){m.textContent='Use at least 8 characters.';return}if(p1!==document.getElementById('p2').value){m.textContent='The passwords do not match.';return}b.disabled=true;m.textContent='';
+  post('/api/reset',{id:id,token:token,password:p1}).then(function(){show('<h1>Password changed</h1><p class="ok">You can now log in with your new password.</p><p><a href="/">Go to the site and log in</a></p>')}).catch(function(e){m.textContent=e.message;b.disabled=false})}}
+if(location.pathname==='/verify'){
+ if(!id||!token)show('<h1>Link incomplete</h1><p>Please open the full link from your email.</p>');
+ else{show('<h1>Verifying...</h1>');post('/api/verify',{id:id,token:token}).then(function(){show('<h1>Email verified</h1><p class="ok">Thank you. Your email address is confirmed.</p><p><a href="/account">Go to your account</a></p>')}).catch(function(e){show('<h1>Could not verify</h1><p class="err">'+esc(e.message)+'</p><p><a href="/account">Log in to request a new link</a></p>')})}
+}else if(id&&token)pwForm();else emailForm();
+</script></body></html>
